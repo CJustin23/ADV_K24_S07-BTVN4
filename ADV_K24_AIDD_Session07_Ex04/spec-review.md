@@ -75,3 +75,29 @@ Agent độc lập chỉ ra **14 mục chỗ hở** trong `booking-window.md` (t
 | 5 | Mã HTTP, cấu trúc phản hồi, câu chữ & định dạng ngày trong lời báo lỗi, và xử lý chuỗi ngày sai định dạng | - Máy chủ trả **HTTP `400 Bad Request`** với JSON `{ "error": "<lời báo tiếng Việt>" }`.<br>- Định dạng ngày xa nhất trong lời báo: **`DD/MM/YYYY`** (hoặc `Thứ ..., DD/MM/YYYY`, có đủ năm để không nhầm khi vắt qua cuối tháng 12 sang tháng 1 năm sau).<br>- Lời báo chuẩn:<br>  + Quá 14 ngày: `"Chỉ được đặt phòng xa nhất đến ngày DD/MM/YYYY (tối đa 14 ngày kể từ hôm nay)."`<br>  + Ngày đã qua: `"Không thể đặt phòng cho ngày đã qua."`<br>  + Sai định dạng / ngày không tồn tại (vd `2026-02-30`): `"Ngày đặt phòng không hợp lệ."`<br>  + Đổi giờ lịch ngày đã qua: `"Không thể đổi giờ cho lịch thuộc ngày đã qua."` | Đồng bộ quy ước phản hồi lỗi của hệ thống (`400` cho đầu vào không hợp lệ, `409` cho trùng giờ); ghi rõ năm `DD/MM/YYYY` loại bỏ nhập nhằng khi chuyển năm; kiểm định dạng ngày ở máy chủ ngăn lỗi runtime hoặc lọt ngày ảo; tạo đầu ra cụ thể để viết tiêu chí nghiệm thu khách quan. |
 | 6 | Trải nghiệm trên màn Đặt phòng (date picker) | Hiển thị dòng gợi ý cố định cạnh ô chọn ngày (`"Chỉ đặt được từ hôm nay đến tối đa 14 ngày tới."`), **không gắn `min`/`max` chặn cứng theo đồng hồ trình duyệt**, luôn gửi yêu cầu tới máy chủ khi bấm Đặt phòng và **hiển thị nguyên văn lời báo lỗi tiếng Việt trả về từ máy chủ**. *(Ban đầu cân nhắc đặt gợi ý `min`/`max`, nhưng sau khi rà soát bản sửa lần 1 của `Spec Editor` đã chốt bỏ để tránh xung đột với thông báo mặc định của trình duyệt và sai lệch đồng hồ máy khách.)* | Bảo đảm người dùng luôn thấy đúng lời báo tiếng Việt ghi rõ ngày xa nhất còn đặt được từ máy chủ (không bị tooltip mặc định của trình duyệt che mất) và không bị khóa nhầm ngày hợp lệ khi đồng hồ trình duyệt lệch giờ với máy chủ. |
 | 7 | Lịch kéo dài qua nửa đêm / nhiều ngày và lịch lặp lại định kỳ | **Ngoài phạm vi (Không làm)**: mỗi lịch chỉ là một buổi đơn lẻ trong một ngày (`date`, `startTime < endTime`). | Phù hợp với mô hình hệ thống đặt phòng họp hiện tại, tránh mở rộng spec sang các tính năng không tồn tại. |
+
+---
+
+## 4. Rà soát phần thay đổi sau khi giao agent sửa spec
+
+### 4.1. Quá trình kiểm tra 2 vòng sau khi giao `Spec Editor`
+- **Vòng 1 (sau khi `Spec Editor` sửa lần đầu):**
+  - Đọc toàn bộ 78 dòng bản mới, chạy `git diff --no-index` với bản gốc, kiểm tra danh sách tệp (xác nhận chỉ sửa duy nhất `ex04/docs/specs/booking-window.md`, không viết code) và chạy quét tự động các từ khóa nước đôi (`nếu muốn`, `có thể`, `hoặc`, `phù hợp`, `hợp lý`, `tùy`, `nên`, `một tháng`) → **0 kết quả**.
+  - **Phát hiện 2 điểm cần chỉnh lại:**
+    1. Agent tự siết quyết định về date picker thành **bắt buộc gắn `min`/`max`** theo đồng hồ trình duyệt, gây hai rủi ro xung đột: (a) trình duyệt chặn gửi form bằng tooltip mặc định thay vì hiển thị lời báo tiếng Việt ghi rõ ngày xa nhất từ máy chủ; (b) đồng hồ trình duyệt lệch ngày sẽ khóa nhầm ngày hợp lệ.
+    2. Agent tự viết dài thêm câu gốc ở mục `## Vấn đề` dù câu gốc không có lỗi.
+- **Vòng 2 (sau khi yêu cầu `Spec Editor` chỉnh đúng 2 điểm trên):**
+  - Đọc lại toàn bộ **77 dòng** bản cuối của `ex04/docs/specs/booking-window.md`, chạy lại `git diff --no-index` và quét lại từ khóa bỏ ngỏ → **0 kết quả**.
+  - Mục `## Vấn đề` trở về nguyên văn câu gốc; mục 4 của `## Hành vi`, dòng 13 mục `## Phạm vi`, dòng 57 mục `## Trường hợp biên` và Tiêu chí 10 đã đồng bộ hoàn toàn (dùng dòng gợi ý cố định cạnh ô chọn ngày, không gắn `min`/`max` chặn cứng theo đồng hồ trình duyệt, luôn gửi yêu cầu để máy chủ quyết định và trả nguyên văn lỗi tiếng Việt).
+
+### 4.2. Bảng kiểm đối chiếu cuối cùng với 6 điều đã chốt trong `ex04/docs/team-answers.md`
+
+| STT | Điều đã chốt (`team-answers.md`) | Vị trí trong spec sau khi sửa (`booking-window.md`) | Kết quả kiểm |
+|---|---|---|---|
+| 1 | Được đặt xa nhất 14 ngày kể từ hôm nay, **tính cả** ngày thứ 14 | Phạm vi (dòng 8), Hành vi (dòng 25, 28, 30–31), Trường hợp biên (dòng 54), Tiêu chí 2 & 3 (dòng 66–67) | Đạt |
+| 2 | Hôm nay đặt được. Ngày đã qua thì không | Phạm vi (dòng 8–9), Hành vi (dòng 27, 29, 39–40), Trường hợp biên (dòng 55), Tiêu chí 1 & 4 (dòng 65, 68) | Đạt |
+| 3 | Lịch đã đặt từ trước giữ nguyên, kể cả khi xa hơn 14 ngày | Phạm vi (dòng 12), Hành vi (dòng 46–47), Trường hợp biên (dòng 59–61), Tiêu chí 7 & 8 (dòng 71–75) | Đạt |
+| 4 | Máy chủ phải từ chối, không chỉ chặn trên màn hình | Phạm vi (dòng 10, 13), Hành vi (dòng 34–35, 51), Trường hợp biên (dòng 57–58), Tiêu chí 3, 4, 5, 10 (dòng 67–69, 77) | Đạt |
+| 5 | Lời báo ghi rõ ngày xa nhất còn đặt được | Phạm vi (dòng 11), Hành vi (dòng 36–38), Trường hợp biên (dòng 54, 56), Tiêu chí 3 (dòng 67) | Đạt |
+| 6 | Không làm màn quản trị | Phạm vi / Không làm (dòng 15), Tiêu chí 9 (dòng 76); đã xóa hẳn dòng tự thêm *"Nếu muốn, thêm màn quản trị..."* | Đạt |
+| 7 | Không còn từ ngữ bỏ ngỏ / nước đôi và không viết code | Quét 8 từ khóa mơ hồ = 0 kết quả; chỉ sửa duy nhất `ex04/docs/specs/booking-window.md` | Đạt |
